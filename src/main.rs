@@ -23,9 +23,10 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 use ratatui::crossterm::event::{
-    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste,
 };
 use ratatui::crossterm::execute;
+use ratatui::crossterm::style::Print;
 
 use app::{App, AppEvent, BackspaceKey, Eol, Options, TabMode};
 use serial::{FlowArg, ParityArg, PortSettings};
@@ -93,10 +94,11 @@ struct Cli {
     #[arg(long, default_value_t = 100_000)]
     scrollback: usize,
 
-    /// Scroll with the mouse wheel (the terminal's own text selection then
-    /// usually needs Shift or Option held).
-    #[arg(short, long)]
-    mouse: bool,
+    /// Do not capture the mouse. The wheel then no longer scrolls the
+    /// output, but the terminal's own text selection works without holding
+    /// Shift (or Option).
+    #[arg(long)]
+    no_mouse: bool,
 
     /// What Tab does in line mode: `device` asks the device to complete the
     /// partial command (falling back to words seen earlier), `words` uses
@@ -113,6 +115,11 @@ struct Cli {
     #[arg(short, long)]
     list: bool,
 }
+
+/// Report mouse buttons and the wheel (xterm mode 1000) in SGR encoding
+/// (1006). Not motion tracking, which would redraw on every mouse move.
+const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1006h";
+const MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1000l";
 
 fn main() {
     if let Err(e) = run() {
@@ -186,7 +193,7 @@ fn run() -> Result<()> {
         echo: cli.echo,
         timestamps: cli.timestamps,
         char_mode: cli.char_mode,
-        mouse: cli.mouse,
+        mouse: !cli.no_mouse,
         scrollback: cli.scrollback,
         capture: cli.capture,
     };
@@ -200,9 +207,9 @@ fn run() -> Result<()> {
             if app.mouse != mouse_on {
                 mouse_on = app.mouse;
                 if mouse_on {
-                    execute!(stdout(), EnableMouseCapture)?;
+                    execute!(stdout(), Print(MOUSE_ON))?;
                 } else {
-                    execute!(stdout(), DisableMouseCapture)?;
+                    execute!(stdout(), Print(MOUSE_OFF))?;
                 }
             }
             terminal.draw(|f| ui::draw(f, &mut app))?;

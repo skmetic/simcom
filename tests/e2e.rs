@@ -497,3 +497,72 @@ fn tab_completion_asks_the_device() {
     assert!(!String::from_utf8_lossy(&dev.received()).contains("upup"));
     sim.quit();
 }
+
+/// SGR mouse report for a wheel step at column 10, row 5.
+const WHEEL_UP: &[u8] = b"\x1b[<64;10;5M";
+const WHEEL_DOWN: &[u8] = b"\x1b[<65;10;5M";
+
+#[test]
+fn mouse_wheel_scrolls_output_not_history() {
+    use vt100::{MouseProtocolEncoding, MouseProtocolMode};
+    let dev = Device::silent();
+    let mut sim = Simcom::start(&dev, &[]);
+    let mouse_mode = |sim: &Simcom| {
+        let p = sim.screen.lock().unwrap();
+        (
+            p.screen().mouse_protocol_mode(),
+            p.screen().mouse_protocol_encoding(),
+        )
+    };
+    // simcom asks the terminal to report the wheel (not every mouse move).
+    wait_for(
+        "mouse reporting on",
+        || mouse_mode(&sim) == (MouseProtocolMode::PressRelease, MouseProtocolEncoding::Sgr),
+        || format!("{:?}", mouse_mode(&sim)),
+    );
+
+    // Something in the input history, and more output than fits.
+    sim.keys(b"first command\r");
+    wait_received(&dev, "the command", |r| r.ends_with(b"first command\r"));
+    for i in 1..=60 {
+        dev.send(format!("line {i:03}\r\n").as_bytes());
+    }
+    sim.wait_text("line 060");
+
+    // The wheel scrolls the output back; the input line stays empty.
+    sim.keys(WHEEL_UP);
+    sim.keys(WHEEL_UP);
+    sim.wait_text("SCROLLBACK");
+    assert_eq!(sim.input(), ">", "the wheel must not recall input history");
+    assert!(!sim.rows().iter().any(|r| r.contains("line 060")));
+
+    // And forward again, back to following new output.
+    sim.keys(WHEEL_DOWN);
+    sim.keys(WHEEL_DOWN);
+    sim.wait_screen("back at the bottom", |rows| {
+        rows.iter().any(|r| r.contains("line 060"))
+            && !rows.iter().any(|r| r.contains("SCROLLBACK"))
+    });
+
+    // The Up key still browses the history.
+    sim.keys(b"\x1b[A");
+    sim.wait_input("> first command");
+
+    // Ctrl-A O hands the mouse back to the terminal.
+    sim.keys(b"\x1b\x01o");
+    wait_for(
+        "mouse reporting off",
+        || mouse_mode(&sim).0 == MouseProtocolMode::None,
+        || format!("{:?}", mouse_mode(&sim)),
+    );
+    sim.quit();
+}
+
+#[test]
+fn no_mouse_option_leaves_the_mouse_to_the_terminal() {
+    let dev = Device::silent();
+    let sim = Simcom::start(&dev, &["--no-mouse"]);
+    let mode = sim.screen.lock().unwrap().screen().mouse_protocol_mode();
+    assert_eq!(mode, vt100::MouseProtocolMode::None);
+    sim.quit();
+}
