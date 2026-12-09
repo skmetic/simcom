@@ -73,7 +73,7 @@ On Linux your user needs access to the device, usually by being in the
 | `-c, --char-mode` | off | start in character mode |
 | `-C, --capture FILE` | | append received lines to FILE |
 | `--scrollback` | 100000 | lines kept in memory |
-| `-m, --mouse` | off | scroll with the mouse wheel |
+| `--no-mouse` | | do not capture the mouse (see [Text selection](#other-behaviour)) |
 
 ## Keys
 
@@ -93,8 +93,9 @@ Commands start with `Ctrl-A`, as in minicom. `Ctrl-A Z` shows them all.
 | `Ctrl-A S` | send hex bytes, for example `01 02 ff` or `0x0d,0x0a` |
 | `Ctrl-A F` | send a break |
 | `Ctrl-A D` / `Ctrl-A R` | turn DTR / RTS on or off |
-| `Ctrl-A O` | mouse wheel scrolling on or off |
+| `Ctrl-A O` | mouse capture on or off |
 | `Ctrl-A A` | send a literal Ctrl-A |
+| mouse wheel | scroll the output (or move through the completion list) |
 | `PgUp` / `PgDn` | scroll one page back or forward |
 | `Shift-Up` / `Shift-Down` | scroll one row |
 | `Shift-Home` / `Shift-End` | go to the top or bottom of the scrollback |
@@ -166,9 +167,14 @@ matches several per line (like bash and many embedded shells).
 - **Virtual serial ports** (pseudo terminals from QEMU `-serial pty` or
   `socat`) work. On macOS these do not support setting a baud rate, so the
   baud rate is ignored for them.
-- **Text selection.** Mouse capture is off by default, so your terminal's own
-  selection and copy work. With `--mouse` or `Ctrl-A O`, hold Shift (or Option
-  in iTerm2 and Terminal.app) to select.
+- **Mouse and text selection.** simcom captures the mouse so that the wheel
+  scrolls the output. The Up and Down keys stay with the input history. While
+  the mouse is captured, hold Shift to select text with your terminal (Option
+  in iTerm2). In Terminal.app, View > Allow Mouse Reporting (Cmd-R) switches
+  capture off and on. To leave the mouse to the terminal, start simcom with
+  `--no-mouse` or press `Ctrl-A O`; the wheel then no longer scrolls the
+  output (most terminals turn it into Up/Down keys, which browse the input
+  history), so use PgUp and PgDn.
 
 ## Source layout
 

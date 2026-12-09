@@ -333,13 +333,13 @@ const HELP_COMMANDS: &[(&str, &str)] = &[
     ("S", "send hex bytes"),
     ("F", "send break"),
     ("D / R", "toggle DTR / RTS"),
-    ("O", "mouse wheel scrolling"),
+    ("O", "mouse capture on / off"),
     ("A", "send a literal Ctrl-A"),
 ];
 
 const HELP_KEYS: &[(&str, &str)] = &[
     ("Scrolling", ""),
-    ("PgUp / PgDn", "page back / forward"),
+    ("Wheel, PgUp/PgDn", "scroll output"),
     ("Shift-Up / Down", "one row"),
     ("Shift-Home / End", "top / bottom"),
     ("Esc", "clear input / bottom"),
