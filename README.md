@@ -1,5 +1,8 @@
 # simcom
 
+[![CI](https://github.com/skmetic/simcom/actions/workflows/ci.yml/badge.svg)](https://github.com/skmetic/simcom/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A minicom-like serial terminal for macOS and Linux, written in Rust.
 
 It changes two things about how minicom works:
@@ -18,7 +21,17 @@ When you need minicom's behaviour (every key sent at once, for example for a
 shell with tab completion or for a menu), switch to character mode with
 `Ctrl-A M`.
 
-## Build
+## Install
+
+Download a binary from the
+[releases page](https://github.com/skmetic/simcom/releases): a static Linux
+binary for x86_64 or aarch64, or a macOS binary for Apple silicon and Intel.
+Unpack it and put `simcom` somewhere on your `PATH`.
+
+On macOS, a downloaded binary may be blocked by Gatekeeper because it is not
+signed. Allow it with `xattr -d com.apple.quarantine simcom`.
+
+Or build it yourself:
 
 ```sh
 cargo build --release
@@ -166,7 +179,44 @@ matches several per line (like bash and many embedded shells).
 | `src/scrollback.rs` | line buffer, escape-sequence parser, wrapping and scroll positions |
 | `src/editor.rs` | the input line editor and its history |
 | `src/complete.rs` | Tab completion: word list, parsing the device's answer, the completion list |
+| `tests/e2e.rs` | end-to-end tests in a pseudo terminal |
 | `src/serial.rs` | opening ports, the reader thread with reconnect, port listing |
 | `src/ui.rs` | drawing the output, status bar, input line and help |
 
-Run the tests with `cargo test`.
+## Development
+
+```sh
+cargo fmt --all --check                          # formatting
+cargo clippy --all-targets --locked -- -D warnings  # lints
+cargo test --locked                              # all tests
+```
+
+`cargo test` runs the unit tests and the end-to-end tests in `tests/e2e.rs`.
+The end-to-end tests start the real `simcom` in a pseudo terminal, connect it
+to a fake serial device, and check the screen and the bytes the device
+receives. One fake device behaves like the Joan console, to test Tab
+completion. They need macOS or Linux.
+
+GitHub Actions runs the formatting check and Clippy, and the tests on Linux
+and macOS, for every push to `main` and every pull request
+([`ci.yml`](.github/workflows/ci.yml)). Dependabot opens monthly pull requests
+for outdated crates and actions.
+
+### Releasing
+
+1. Set `version` in `Cargo.toml` (for example `0.2.0`), commit and push.
+2. Tag the commit and push the tag:
+   ```sh
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+[`release.yml`](.github/workflows/release.yml) then checks that the tag
+matches `Cargo.toml`, builds the Linux (x86_64, aarch64) and macOS binaries,
+and publishes a GitHub release with them and their SHA-256 checksums. To try
+the build without publishing, run the Release workflow by hand from the
+Actions tab (`gh workflow run release.yml`); the files are attached to the run.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

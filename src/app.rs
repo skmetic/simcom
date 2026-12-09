@@ -189,8 +189,9 @@ pub struct App {
     pub completion_source: &'static str,
     query: Option<Query>,
     cleanup: Option<Cleanup>,
-    /// Enter was pressed while the device was busy with a completion.
+    /// Enter or Tab was pressed while the device was busy with a completion.
     submit_pending: bool,
+    tab_pending: bool,
 }
 
 impl App {
@@ -235,6 +236,7 @@ impl App {
             query: None,
             cleanup: None,
             submit_pending: false,
+            tab_pending: false,
         };
         for w in &opts.words {
             app.vocab.add_word(w);
@@ -540,7 +542,8 @@ impl App {
 
     fn tab(&mut self) {
         if self.query.is_some() || self.cleanup.is_some() {
-            return; // still busy with the previous Tab
+            self.tab_pending = true; // run it when the previous one is done
+            return;
         }
         let before = self.input.text_before_cursor();
         let chars: Vec<char> = before.chars().collect();
@@ -733,33 +736,40 @@ impl App {
             }
         }
 
+        // Typed on (or Enter) while waiting: the answer no longer applies.
+        let stale = self.submit_pending || self.input.text_before_cursor() != q.typed;
+        if !stale {
+            let word: String = q.typed.chars().skip(q.start).collect();
+            let candidates = if !reply.candidates.is_empty() {
+                reply.candidates
+            } else if let Some(c) = inline {
+                vec![c]
+            } else {
+                Vec::new()
+            };
+            if !candidates.is_empty() {
+                self.open_completion(q.start, candidates, "device");
+            } else if !(word.is_empty() && !reply.shown_lines.is_empty()) {
+                // (Unless the device showed help: then nothing to complete.)
+                self.complete_from_words(q.start, &word);
+            }
+        }
         if self.cleanup.is_none() {
             self.flush_pending_submit();
         }
-        // Typed on (or Enter) while waiting: the answer no longer applies.
-        if self.submit_pending || self.input.text_before_cursor() != q.typed {
-            return;
-        }
-        let word: String = q.typed.chars().skip(q.start).collect();
-        let candidates = if !reply.candidates.is_empty() {
-            reply.candidates
-        } else if let Some(c) = inline {
-            vec![c]
-        } else {
-            Vec::new()
-        };
-        if candidates.is_empty() {
-            if word.is_empty() && !reply.shown_lines.is_empty() {
-                return; // the device showed help; nothing to complete
-            }
-            return self.complete_from_words(q.start, &word);
-        }
-        self.open_completion(q.start, candidates, "device");
     }
 
+    /// Run an Enter or Tab that waited for the device.
     fn flush_pending_submit(&mut self) {
         if std::mem::take(&mut self.submit_pending) {
+            self.tab_pending = false;
             self.submit();
+        } else if std::mem::take(&mut self.tab_pending) {
+            if self.completion.is_some() {
+                self.accept_completion();
+            } else {
+                self.tab();
+            }
         }
     }
 
