@@ -34,9 +34,12 @@ fn openpty() -> Pty {
             std::ptr::null_mut(),
         );
         assert_eq!(r, 0, "openpty failed");
-        let path = CStr::from_ptr(libc::ttyname(s))
-            .to_string_lossy()
-            .into_owned();
+        // ttyname_r, not ttyname: the tests run in parallel threads and
+        // ttyname returns a shared static buffer.
+        let mut name = [0 as libc::c_char; 256];
+        let r = libc::ttyname_r(s, name.as_mut_ptr(), name.len());
+        assert_eq!(r, 0, "ttyname_r failed");
+        let path = CStr::from_ptr(name.as_ptr()).to_string_lossy().into_owned();
         Pty {
             master: File::from_raw_fd(m),
             slave: File::from_raw_fd(s),
