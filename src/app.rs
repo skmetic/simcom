@@ -151,6 +151,9 @@ pub struct Capture {
     file: BufWriter<File>,
 }
 
+/// Rows scrolled per mouse wheel step.
+const WHEEL_ROWS: usize = 3;
+
 /// Width taken by the "[HH:MM:SS.mmm] " prefix.
 pub const TIMESTAMP_WIDTH: usize = 15;
 
@@ -288,13 +291,24 @@ impl App {
             }
             AppEvent::Term(Event::Key(key)) if key.kind != KeyEventKind::Release => self.key(key),
             AppEvent::Term(Event::Paste(text)) => self.paste(&text),
-            AppEvent::Term(Event::Mouse(m)) => match m.kind {
-                MouseEventKind::ScrollUp => self.scroll_up(3),
-                MouseEventKind::ScrollDown => self.scroll_down(3),
-                _ => {}
-            },
+            AppEvent::Term(Event::Mouse(m)) => self.mouse_event(m.kind),
             // Resize needs nothing: the next draw re-wraps the logical lines.
             AppEvent::Term(_) => {}
+        }
+    }
+
+    /// The wheel scrolls the output (or moves through an open completion
+    /// list). Never the input history: that stays on the Up/Down keys.
+    fn mouse_event(&mut self, kind: MouseEventKind) {
+        if self.show_help {
+            return;
+        }
+        match (kind, self.completion.as_mut()) {
+            (MouseEventKind::ScrollUp, Some(c)) => c.prev(),
+            (MouseEventKind::ScrollDown, Some(c)) => c.next(),
+            (MouseEventKind::ScrollUp, None) => self.scroll_up(WHEEL_ROWS),
+            (MouseEventKind::ScrollDown, None) => self.scroll_down(WHEEL_ROWS),
+            _ => {}
         }
     }
 
@@ -385,9 +399,9 @@ impl App {
             'o' => {
                 self.mouse = !self.mouse;
                 self.flash(if self.mouse {
-                    "Mouse wheel scrolling on (hold Shift/Option to select text)"
+                    "Mouse on: wheel scrolls output (hold Shift/Option to select text)"
                 } else {
-                    "Mouse wheel scrolling off"
+                    "Mouse off: terminal selects text; PgUp/PgDn scroll"
                 });
             }
             'l' => {
