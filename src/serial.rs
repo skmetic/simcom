@@ -247,6 +247,6 @@ pub fn auto_select() -> Result<String, String> {
             msg.push_str(&format!("\n  {:<32} {}", p.port_name, describe(p)));
         }
     }
-    msg.push_str("\nUsage: simcom <DEVICE> [-b BAUD]");
+    msg.push_str("\nUsage: slickom <DEVICE> [-b BAUD]");
     Err(msg)
 }

@@ -1,4 +1,4 @@
-//! simcom - a minicom-like serial terminal.
+//! slickom - a minicom-like serial terminal.
 //!
 //! Differences from minicom:
 //! * Received text is kept as logical lines and wrapped when drawn, so
@@ -123,7 +123,7 @@ const MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1000l";
 
 fn main() {
     if let Err(e) = run() {
-        eprintln!("simcom: {e:#}");
+        eprintln!("slickom: {e:#}");
         std::process::exit(1);
     }
 }

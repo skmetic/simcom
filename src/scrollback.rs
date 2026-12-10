@@ -41,7 +41,7 @@ impl Attr {
         bg: None,
         mods: Modifier::empty(),
     };
-    /// Messages from simcom itself.
+    /// Messages from slickom itself.
     pub const SYSTEM: Attr = Attr {
         fg: Some(Color::Yellow),
         bg: None,
@@ -444,7 +444,7 @@ impl Scrollback {
         }
     }
 
-    /// Add a message from simcom itself. It goes above the active line, so a
+    /// Add a message from slickom itself. It goes above the active line, so a
     /// partially received line (e.g. a shell prompt) stays where it is.
     pub fn system(&mut self, msg: &str) {
         self.insert_line(msg, Attr::SYSTEM);

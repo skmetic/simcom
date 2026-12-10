@@ -124,7 +124,7 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect) {
     let key = base.add_modifier(Modifier::BOLD);
     let sep = Span::styled(" │ ", base);
 
-    let mut left: Vec<Span> = vec![Span::styled(" simcom", key), sep.clone()];
+    let mut left: Vec<Span> = vec![Span::styled(" slickom", key), sep.clone()];
     if let Some(err) = &app.disconnected {
         left.push(Span::styled(
             format!(" DISCONNECTED ({err}) - retrying "),
@@ -398,7 +398,7 @@ fn draw_help(frame: &mut Frame, area: Rect) {
     );
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .title(" simcom help - any key closes ")
+        .title(" slickom help - any key closes ")
         .style(Style::new().bg(Color::Black).fg(Color::White));
     let inner = block.inner(rect).inner(Margin::new(1, 0));
     frame.render_widget(Clear, rect);
