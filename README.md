@@ -1,6 +1,6 @@
-# simcom
+# slickom
 
-[![CI](https://github.com/skmetic/simcom/actions/workflows/ci.yml/badge.svg)](https://github.com/skmetic/simcom/actions/workflows/ci.yml)
+[![CI](https://github.com/skmetic/slickom/actions/workflows/ci.yml/badge.svg)](https://github.com/skmetic/slickom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A minicom-like serial terminal for macOS and Linux, written in Rust.
@@ -24,18 +24,18 @@ shell with tab completion or for a menu), switch to character mode with
 ## Install
 
 Download a binary from the
-[releases page](https://github.com/skmetic/simcom/releases): a static Linux
+[releases page](https://github.com/skmetic/slickom/releases): a static Linux
 binary for x86_64 or aarch64, or a macOS binary for Apple silicon and Intel.
-Unpack it and put `simcom` somewhere on your `PATH`.
+Unpack it and put `slickom` somewhere on your `PATH`.
 
 On macOS, a downloaded binary may be blocked by Gatekeeper because it is not
-signed. Allow it with `xattr -d com.apple.quarantine simcom`.
+signed. Allow it with `xattr -d com.apple.quarantine slickom`.
 
 Or build it yourself:
 
 ```sh
 cargo build --release
-./target/release/simcom --help
+./target/release/slickom --help
 ```
 
 The build needs only a Rust toolchain. On Linux it does not need libudev.
@@ -43,12 +43,12 @@ The build needs only a Rust toolchain. On Linux it does not need libudev.
 ## Usage
 
 ```sh
-simcom /dev/ttyUSB0                 # Linux, 115200 8N1
-simcom /dev/cu.usbserial-1410 -b 9600
-simcom -D /dev/ttyACM0 --parity even --stop-bits 2
-simcom                              # uses the only USB serial port, if there is exactly one
-simcom --list                       # list serial ports
-simcom /dev/ttyUSB0 -t -C boot.log  # timestamps, capture to boot.log
+slickom /dev/ttyUSB0                 # Linux, 115200 8N1
+slickom /dev/cu.usbserial-1410 -b 9600
+slickom -D /dev/ttyACM0 --parity even --stop-bits 2
+slickom                              # uses the only USB serial port, if there is exactly one
+slickom --list                       # list serial ports
+slickom /dev/ttyUSB0 -t -C boot.log  # timestamps, capture to boot.log
 ```
 
 On macOS use the `/dev/cu.*` device, not `/dev/tty.*`. The `tty.*` device
@@ -133,15 +133,15 @@ Choosing an entry only fills the input field. Press Enter again to send it.
 
 Where the matches come from depends on `--tab`:
 
-- **`device`** (the default) asks the device. simcom sends the partial
+- **`device`** (the default) asks the device. slickom sends the partial
   command and a TAB, reads the answer, then sends backspaces to erase the
   partial command from the device's line, so the device is back where it was.
   The exchange does not appear in the output. If the device lists matches
   only on a second TAB (as Joan devices and bash do when several commands
-  share a longer prefix), simcom sends the second TAB itself. If the device
+  share a longer prefix), slickom sends the second TAB itself. If the device
   shows help text instead (Joan does this after a space, for example
   `uptime ` + Tab), the help is shown in the output. If the device offers
-  nothing, simcom falls back to the words below.
+  nothing, slickom falls back to the words below.
 - **`words`** completes from words seen in the device's output, from lines
   you sent, and from the `--words` file. Nothing is sent to the device.
 - **`send`** sends the typed text and a TAB to the device and clears the
@@ -155,9 +155,9 @@ matches several per line (like bash and many embedded shells).
 ## Other behaviour
 
 - **Reconnect.** If the device disappears (a USB adapter is unplugged, for
-  example), simcom shows `DISCONNECTED` and opens the device again when it
+  example), slickom shows `DISCONNECTED` and opens the device again when it
   returns. A line that could not be sent stays in the input field.
-- **Terminal output.** simcom shows colours (SGR) and handles the in-line
+- **Terminal output.** slickom shows colours (SGR) and handles the in-line
   editing sequences that shells send: carriage return, backspace, erase line,
   delete and insert characters. It ignores cursor movement to other lines and
   screen clearing, so the history is kept. This means full-screen programs
@@ -167,11 +167,11 @@ matches several per line (like bash and many embedded shells).
 - **Virtual serial ports** (pseudo terminals from QEMU `-serial pty` or
   `socat`) work. On macOS these do not support setting a baud rate, so the
   baud rate is ignored for them.
-- **Mouse and text selection.** simcom captures the mouse so that the wheel
+- **Mouse and text selection.** slickom captures the mouse so that the wheel
   scrolls the output. The Up and Down keys stay with the input history. While
   the mouse is captured, hold Shift to select text with your terminal (Option
   in iTerm2). In Terminal.app, View > Allow Mouse Reporting (Cmd-R) switches
-  capture off and on. To leave the mouse to the terminal, start simcom with
+  capture off and on. To leave the mouse to the terminal, start slickom with
   `--no-mouse` or press `Ctrl-A O`; the wheel then no longer scrolls the
   output (most terminals turn it into Up/Down keys, which browse the input
   history), so use PgUp and PgDn.
@@ -198,7 +198,7 @@ cargo test --locked                              # all tests
 ```
 
 `cargo test` runs the unit tests and the end-to-end tests in `tests/e2e.rs`.
-The end-to-end tests start the real `simcom` in a pseudo terminal, connect it
+The end-to-end tests start the real `slickom` in a pseudo terminal, connect it
 to a fake serial device, and check the screen and the bytes the device
 receives. One fake device behaves like the Joan console, to test Tab
 completion. They need macOS or Linux.

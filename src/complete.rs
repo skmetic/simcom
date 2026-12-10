@@ -1,6 +1,6 @@
 //! Tab completion for the input line.
 //!
-//! Candidates come from words simcom has seen: lines received from the device
+//! Candidates come from words slickom has seen: lines received from the device
 //! (command names in `help` output, file names from `ls`...), lines you sent,
 //! and an optional word-list file. Nothing is sent to the device to complete.
 

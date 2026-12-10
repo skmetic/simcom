@@ -1,5 +1,5 @@
 [package]
-name = "simcom"
+name = "slickom"
 version = "0.1.0"
 edition = "2024"
 description = "A minicom-like serial terminal with a resize-safe scrollback and a dedicated input line"

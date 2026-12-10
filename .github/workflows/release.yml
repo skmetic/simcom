@@ -70,22 +70,22 @@ jobs:
           cargo build --release --locked --target aarch64-apple-darwin
           cargo build --release --locked --target x86_64-apple-darwin
           mkdir -p "target/$TARGET/release"
-          lipo -create -output "target/$TARGET/release/simcom" \
-            target/aarch64-apple-darwin/release/simcom \
-            target/x86_64-apple-darwin/release/simcom
-          lipo -info "target/$TARGET/release/simcom"
+          lipo -create -output "target/$TARGET/release/slickom" \
+            target/aarch64-apple-darwin/release/slickom \
+            target/x86_64-apple-darwin/release/slickom
+          lipo -info "target/$TARGET/release/slickom"
       - name: Package
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then version="$GITHUB_REF_NAME"; else version="dev-${GITHUB_SHA::7}"; fi
-          name="simcom-$version-$TARGET"
+          name="slickom-$version-$TARGET"
           mkdir -p "dist/$name"
-          cp "target/$TARGET/release/simcom" README.md LICENSE "dist/$name/"
+          cp "target/$TARGET/release/slickom" README.md LICENSE "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
-          file "dist/$name/simcom"
+          file "dist/$name/slickom"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: simcom-${{ matrix.target }}
+          name: slickom-${{ matrix.target }}
           path: |
             dist/*.tar.gz
             dist/*.sha256
@@ -109,6 +109,6 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "simcom $GITHUB_REF_NAME" \
+            --title "slickom $GITHUB_REF_NAME" \
             --generate-notes \
             --verify-tag

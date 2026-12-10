@@ -1,4 +1,4 @@
-//! End-to-end tests: run the real `simcom` binary in a pseudo terminal,
+//! End-to-end tests: run the real `slickom` binary in a pseudo terminal,
 //! connected to a fake serial device (another pseudo terminal), and check
 //! what appears on its screen and what reaches the device.
 #![cfg(unix)]
@@ -75,7 +75,7 @@ fn wait_for(what: &str, mut cond: impl FnMut() -> bool, context: impl Fn() -> St
     panic!("timed out waiting for: {what}\n{}", context());
 }
 
-/// The fake serial device. Records what simcom sends; `respond` decides
+/// The fake serial device. Records what slickom sends; `respond` decides
 /// what the device answers.
 struct Device {
     master: Arc<Mutex<File>>,
@@ -126,20 +126,20 @@ impl Device {
     }
 }
 
-/// simcom running in its own terminal.
-struct Simcom {
+/// slickom running in its own terminal.
+struct Slickom {
     child: Child,
     term: File,
     screen: Arc<Mutex<vt100::Parser>>,
 }
 
-impl Simcom {
+impl Slickom {
     fn start(device: &Device, args: &[&str]) -> Self {
         let (rows, cols) = (20, 80);
         let pty = openpty();
         set_winsize(&pty.master, rows, cols);
         let tty = |f: &File| Stdio::from(f.try_clone().unwrap());
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_simcom"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_slickom"));
         cmd.arg(&device.path)
             .args(args)
             .env("TERM", "xterm-256color")
@@ -155,7 +155,7 @@ impl Simcom {
                 Ok(())
             });
         }
-        let child = cmd.spawn().expect("start simcom");
+        let child = cmd.spawn().expect("start slickom");
         drop(pty.slave);
 
         let screen = Arc::new(Mutex::new(vt100::Parser::new(nz(rows), nz(cols), 0)));
@@ -169,7 +169,7 @@ impl Simcom {
                 parser.lock().unwrap().process(&buf[..n]);
             }
         });
-        let s = Simcom {
+        let s = Slickom {
             child,
             term: pty.master,
             screen,
@@ -221,7 +221,7 @@ impl Simcom {
 
     fn keys(&mut self, bytes: &[u8]) {
         self.term.write_all(bytes).unwrap();
-        // Let simcom read the keys before the next ones arrive.
+        // Let slickom read the keys before the next ones arrive.
         thread::sleep(Duration::from_millis(60));
     }
 
@@ -241,16 +241,16 @@ impl Simcom {
         let start = Instant::now();
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
-                assert!(status.success(), "simcom exited with {status}");
+                assert!(status.success(), "slickom exited with {status}");
                 return;
             }
-            assert!(start.elapsed() < TIMEOUT, "simcom did not exit");
+            assert!(start.elapsed() < TIMEOUT, "slickom did not exit");
             thread::sleep(Duration::from_millis(20));
         }
     }
 }
 
-impl Drop for Simcom {
+impl Drop for Slickom {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -273,7 +273,7 @@ fn wait_received(dev: &Device, what: &str, cond: impl Fn(&[u8]) -> bool) {
 #[test]
 fn typed_text_is_not_overwritten_and_enter_sends_it() {
     let dev = Device::silent();
-    let mut sim = Simcom::start(&dev, &[]);
+    let mut sim = Slickom::start(&dev, &[]);
     dev.send(b"boot ok\r\nlogin: ");
     sim.wait_text("login:");
     sim.keys(b"roo");
@@ -289,7 +289,7 @@ fn typed_text_is_not_overwritten_and_enter_sends_it() {
 #[test]
 fn resizing_rewraps_without_losing_text() {
     let dev = Device::silent();
-    let mut sim = Simcom::start(&dev, &[]);
+    let mut sim = Slickom::start(&dev, &[]);
     let long: String = (0..12).map(|i| format!("{}_________", i % 10)).collect();
     dev.send(format!("{long}\r\nshort line\r\n").as_bytes());
     sim.wait_text("short line");
@@ -311,7 +311,7 @@ fn resizing_rewraps_without_losing_text() {
 #[test]
 fn scrolled_back_view_stays_put_while_data_arrives() {
     let dev = Device::silent();
-    let mut sim = Simcom::start(&dev, &[]);
+    let mut sim = Slickom::start(&dev, &[]);
     for i in 1..=60 {
         dev.send(format!("line {i:03}\r\n").as_bytes());
     }
@@ -338,7 +338,7 @@ fn scrolled_back_view_stays_put_while_data_arrives() {
 #[test]
 fn character_mode_sends_keys_directly() {
     let dev = Device::silent();
-    let mut sim = Simcom::start(&dev, &[]);
+    let mut sim = Slickom::start(&dev, &[]);
     sim.keys(b"\x01m");
     sim.wait_text("CHAR mode");
     sim.keys(b"ls\x1b[A\x03");
@@ -349,11 +349,11 @@ fn character_mode_sends_keys_directly() {
 #[test]
 fn capture_file_gets_received_lines() {
     let dev = Device::silent();
-    let dir = std::env::temp_dir().join(format!("simcom-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("slickom-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("capture.log");
     let _ = std::fs::remove_file(&path);
-    let sim = Simcom::start(&dev, &["-C", path.to_str().unwrap()]);
+    let sim = Slickom::start(&dev, &["-C", path.to_str().unwrap()]);
     dev.send(b"\x1b[32mgreen\x1b[0m text\r\nsecond\r\n");
     sim.wait_text("second");
     wait_for(
@@ -452,8 +452,8 @@ fn joan_console(line: Arc<Mutex<String>>) -> impl FnMut(&[u8]) -> Vec<u8> + Send
 fn tab_completion_asks_the_device() {
     let line = Arc::new(Mutex::new(String::new()));
     let dev = Device::new(joan_console(line.clone()));
-    let mut sim = Simcom::start(&dev, &[]);
-    let device_line_empty = |sim: &Simcom| {
+    let mut sim = Slickom::start(&dev, &[]);
+    let device_line_empty = |sim: &Slickom| {
         wait_for(
             "device line erased",
             || line.lock().unwrap().is_empty(),
@@ -506,15 +506,15 @@ const WHEEL_DOWN: &[u8] = b"\x1b[<65;10;5M";
 fn mouse_wheel_scrolls_output_not_history() {
     use vt100::{MouseProtocolEncoding, MouseProtocolMode};
     let dev = Device::silent();
-    let mut sim = Simcom::start(&dev, &[]);
-    let mouse_mode = |sim: &Simcom| {
+    let mut sim = Slickom::start(&dev, &[]);
+    let mouse_mode = |sim: &Slickom| {
         let p = sim.screen.lock().unwrap();
         (
             p.screen().mouse_protocol_mode(),
             p.screen().mouse_protocol_encoding(),
         )
     };
-    // simcom asks the terminal to report the wheel (not every mouse move).
+    // slickom asks the terminal to report the wheel (not every mouse move).
     wait_for(
         "mouse reporting on",
         || mouse_mode(&sim) == (MouseProtocolMode::PressRelease, MouseProtocolEncoding::Sgr),
@@ -561,7 +561,7 @@ fn mouse_wheel_scrolls_output_not_history() {
 #[test]
 fn no_mouse_option_leaves_the_mouse_to_the_terminal() {
     let dev = Device::silent();
-    let sim = Simcom::start(&dev, &["--no-mouse"]);
+    let sim = Slickom::start(&dev, &["--no-mouse"]);
     let mode = sim.screen.lock().unwrap().screen().mouse_protocol_mode();
     assert_eq!(mode, vt100::MouseProtocolMode::None);
     sim.quit();

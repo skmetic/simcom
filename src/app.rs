@@ -246,7 +246,7 @@ impl App {
         }
         let desc = app.settings.lock().unwrap().to_string();
         app.sb.system(&format!(
-            "*** simcom: connected to {desc}. Press Ctrl-A Z for help, Ctrl-A X to exit."
+            "*** slickom: connected to {desc}. Press Ctrl-A Z for help, Ctrl-A X to exit."
         ));
         if let Some(path) = &opts.capture {
             app.start_capture(path.clone());
@@ -410,7 +410,7 @@ impl App {
                         .system(&format!("*** capture to {} stopped", cap.path.display()));
                 } else {
                     let name = chrono::Local::now()
-                        .format("simcom-%Y%m%d-%H%M%S.log")
+                        .format("slickom-%Y%m%d-%H%M%S.log")
                         .to_string();
                     self.open_prompt(PromptKind::Capture, "Capture to file", &name);
                 }
