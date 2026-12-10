@@ -65,11 +65,6 @@ impl LineEditor {
         self.buf[..self.cursor].iter().collect()
     }
 
-    /// The character right after the cursor.
-    pub fn char_at_cursor(&self) -> Option<char> {
-        self.buf.get(self.cursor).copied()
-    }
-
     /// Replace the characters from `start` up to the cursor with `text`,
     /// leaving the cursor after it.
     pub fn replace_before_cursor(&mut self, start: usize, text: &str) {
