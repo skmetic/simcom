@@ -430,9 +430,10 @@ fn joan_console(line: Arc<Mutex<String>>) -> impl FnMut(&[u8]) -> Vec<u8> + Send
                     out.push(0x08);
                 }
                 b'\r' => {
-                    let cmd = buf.trim().to_string();
+                    // The line exactly as received, to catch stray spaces.
+                    let cmd = buf.clone();
                     out.extend_from_slice(b"\r\n");
-                    if !cmd.is_empty() {
+                    if !cmd.trim().is_empty() {
                         out.extend_from_slice(format!("ran '{cmd}'\r\n").as_bytes());
                     }
                     out.extend_from_slice(b"> ");
@@ -467,6 +468,9 @@ fn tab_completion_asks_the_device() {
     sim.keys(b"up\t");
     sim.wait_input("> uptime");
     device_line_empty(&sim);
+    // No space is added after the command.
+    sim.keys(b"\r");
+    sim.wait_text("ran 'uptime'");
 
     // Several matches: the list opens; pick one with Down and Enter.
     sim.keys(b"\x15net\t");

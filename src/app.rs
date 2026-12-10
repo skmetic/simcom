@@ -644,11 +644,8 @@ impl App {
             return;
         };
         let item = c.current().to_string();
+        // No space after the word, so Enter sends the command as it shows.
         self.input.replace_before_cursor(c.start, &item);
-        let at_end = self.input.char_at_cursor().is_none();
-        if at_end && !item.ends_with(['/', '=']) {
-            self.input.insert(' ');
-        }
     }
 
     /// Re-filter the open list after the word was edited.
